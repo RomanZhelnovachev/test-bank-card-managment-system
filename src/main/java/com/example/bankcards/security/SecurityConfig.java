@@ -62,13 +62,24 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/auth/**",
+                        .requestMatchers("/auth/**", "/auth/register",
                                 "/swagger-ui/**",
                                 "/actuator/**", "/v3/api-docs/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/cards").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.PATCH, "/cards/*/block").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.PATCH, "/cards/*/activate").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.PATCH, "/users/*/role").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/cards").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/users").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/cards/*").hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/users/*").hasAuthority(ADMIN)
                         .requestMatchers("/admin/**")
                         .hasAuthority(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/cards/transfer").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/cards/*/balance").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/cards/my-cards").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/users/profile").authenticated()
                         .anyRequest()
                         .authenticated()
                 )

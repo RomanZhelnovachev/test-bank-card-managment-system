@@ -8,9 +8,6 @@ import java.math.BigDecimal;
 
 public record TransferRequest(
 
-        @NotNull(message = "ID пользователя обязателен")
-        Long userId,
-
         @NotBlank(message = "Номер исходной карты обязателен")
         String fromCardNumber,
 

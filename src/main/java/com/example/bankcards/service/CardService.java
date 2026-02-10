@@ -106,8 +106,7 @@ public class CardService {
     }
 
     @Transactional
-    public void moneyTransfer(TransferRequest request) {
-        Long userId = request.userId();
+    public void moneyTransfer(Long userId, TransferRequest request) {
         String fromCurdNumberHash = CardUtil.getHashCardNumber(request.fromCardNumber());
         Card fromCard = cardRepository.findByCardNumberHash(fromCurdNumberHash)
                 .orElseThrow(() -> new CardByNumberHashNotFoundException(fromCurdNumberHash));
@@ -153,32 +152,22 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public PageableCardResponse getAllCardsByUser(Long userId) {
+    public PageableCardResponse getAllCardsByUser(Long userId, Pageable pageable) {
         User user = findUserById(userId);
-        List<Card> cards = cardRepository.findAllCardByUser(user);
-        List<CardDto> cardsDto = cards.stream()
+        Page<Card> page = cardRepository.findAllByUser(user, pageable);
+        List<CardDto> cardsDto = page.getContent()
+                .stream()
                 .map(this::toCardDto)
                 .toList();
-        log.info("Постраничный список всех своих успешно получен пользователем {}", userId);
+        log.info("Постраничный список всех карт пользователя {} успешно получен", userId);
         return new PageableCardResponse(cardsDto,
-                cards.size(),
-                1,
-                cards.size(),
-                0,
-                true,
-                true,
-                cards.isEmpty());
-    }
-
-    @Transactional
-    public void requestCardBlock(Long userId, Long cardId) {
-        Card card = findCardById(cardId);
-        if (!card.getUser().getId().equals(userId)) {
-            throw new NoAccessRightsException(userId);
-        }
-        card.setStatus(Status.BLOCK_REQUESTED);
-        card.setTimeUpdated(LocalDateTime.now());
-        log.info("Пользователь {} запросил блокировку карты {}", userId, cardId);
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.getSize(),
+                page.getNumber(),
+                page.isFirst(),
+                page.isLast(),
+                page.isEmpty());
     }
 
     private CardDto toCardDto(Card card) {
