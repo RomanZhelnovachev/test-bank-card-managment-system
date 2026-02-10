@@ -35,13 +35,16 @@ public class CardService {
 
     @Transactional
     public CardDto createCard(CreateCardRequest request) {
-        User user = userRepository.findById(request.userId())
-                .orElseThrow(() -> new UserNotFoundException(request.userId()));
+        User user = findUserById(request.userId());
         Card card = new Card();
         String cardNumber = request.cardNumber();
         LocalDate validityPeriod = CardUtil.parseValidityPeriod(request.validityPeriod());
+        String hashCardNumber = CardUtil.getHashCardNumber(cardNumber);
+        if(cardRepository.findByCardNumberHash(hashCardNumber).isPresent()){
+            throw new CardAlreadyExistsException(CardUtil.maskCardNumber(cardNumber));
+        }
         card.setCardNumberEncrypted(encryptionService.encryptCardNumber(cardNumber));
-        card.setCardNumberHash(CardUtil.getHashCardNumber(cardNumber));
+        card.setCardNumberHash(hashCardNumber);
         card.setLastNumberCard(CardUtil.getLastNumberCard(cardNumber));
         card.setUser(user);
         card.setValidityPeriod(validityPeriod);
@@ -49,36 +52,41 @@ public class CardService {
         card.setBalance(BigDecimal.ZERO);
         card.setTimeCreated(LocalDateTime.now());
         cardRepository.save(card);
+        log.info("Карта {} успешно создана",
+                card.getId());
         return toCardDto(card);
     }
 
     @Transactional
-    public void cardBlocking(Long id) {
-        Card card = cardRepository.findById(id)
-                .orElseThrow(() -> new CardNotFoundException(id));
+    public void cardBlocking(Long cardId) {
+        Card card = findCardById(cardId);
         card.setStatus(Status.BLOCKED);
         card.setTimeUpdated(LocalDateTime.now());
+        log.info("Карта {} успешно заблокирована",
+                card.getId());
     }
 
     @Transactional
-    public void cardActivate(Long id) {
-        Card card = cardRepository.findById(id)
-                .orElseThrow(() -> new CardNotFoundException(id));
+    public void cardActivate(Long cardId){
+        Card card = findCardById(cardId);
         if (card.getStatus() != Status.EXPIRED) {
             card.setStatus(Status.ACTIVE);
             card.setTimeUpdated(LocalDateTime.now());
+            log.info("Карта {} успешно активирована",
+                    card.getId());
         } else {
-            throw new CardActivateException(id);
+            throw new CardActivateException(cardId);
         }
     }
 
     @Transactional(readOnly = true)
-    public PageableCardResponse getAllCard(Pageable pageable) {
+    public PageableCardResponse getAllCards(Pageable pageable) {
         Page<Card> page = cardRepository.findAll(pageable);
         List<CardDto> cards = page.getContent()
                 .stream()
                 .map(this::toCardDto)
                 .toList();
+        log.info("Постраничный список всех карт успешно получен администратором");
         return new PageableCardResponse(cards,
                 page.getTotalElements(),
                 page.getTotalPages(),
@@ -90,17 +98,16 @@ public class CardService {
     }
 
     @Transactional
-    public void deleteCard(Long id) {
-        Card card = cardRepository.findById(id)
-                .orElseThrow(() -> new CardNotFoundException(id));
+    public void deleteCard(Long cardId) {
+        Card card = findCardById(cardId);
         cardRepository.delete(card);
+        log.info("Карта {} успешно удалена",
+                card.getId());
     }
 
     @Transactional
     public void moneyTransfer(TransferRequest request) {
         Long userId = request.userId();
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
         String fromCurdNumberHash = CardUtil.getHashCardNumber(request.fromCardNumber());
         Card fromCard = cardRepository.findByCardNumberHash(fromCurdNumberHash)
                 .orElseThrow(() -> new CardByNumberHashNotFoundException(fromCurdNumberHash));
@@ -126,30 +133,33 @@ public class CardService {
             toCard.setBalance(toCard.getBalance()
                     .add(request.amount()));
             toCard.setTimeUpdated(LocalDateTime.now());
+            log.info("Перевод с карты {} на карту {} успешно осуществлён",
+                    fromCard.getId(), toCard.getId());
         }
     }
 
     @Transactional(readOnly = true)
     public BigDecimal getBalance(Long userId,
                                  Long cardId) {
-        Card card = cardRepository.findById(cardId)
-                .orElseThrow(() -> new CardNotFoundException(cardId));
+        Card card = findCardById(cardId);
         if (!card.getUser()
                 .getId()
                 .equals(userId)) {
             throw new NoAccessRightsException(userId);
         }
+        log.info("Успешно получен пользователем {} баланс карта {}", userId,
+                cardId);
         return card.getBalance();
     }
 
     @Transactional(readOnly = true)
-    public PageableCardResponse getAllCardByUser(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+    public PageableCardResponse getAllCardsByUser(Long userId) {
+        User user = findUserById(userId);
         List<Card> cards = cardRepository.findAllCardByUser(user);
         List<CardDto> cardsDto = cards.stream()
                 .map(this::toCardDto)
                 .toList();
+        log.info("Постраничный список всех своих успешно получен пользователем {}", userId);
         return new PageableCardResponse(cardsDto,
                 cards.size(),
                 1,
@@ -158,6 +168,17 @@ public class CardService {
                 true,
                 true,
                 cards.isEmpty());
+    }
+
+    @Transactional
+    public void requestCardBlock(Long userId, Long cardId) {
+        Card card = findCardById(cardId);
+        if (!card.getUser().getId().equals(userId)) {
+            throw new NoAccessRightsException(userId);
+        }
+        card.setStatus(Status.BLOCK_REQUESTED);
+        card.setTimeUpdated(LocalDateTime.now());
+        log.info("Пользователь {} запросил блокировку карты {}", userId, cardId);
     }
 
     private CardDto toCardDto(Card card) {
@@ -171,5 +192,14 @@ public class CardService {
                 validityPeriod,
                 status,
                 balance);
+    }
+
+    private Card findCardById(Long cardId){
+        return cardRepository.findById(cardId)
+                .orElseThrow(() -> new CardNotFoundException(cardId));
+    }
+
+    private User findUserById(Long userId){
+        return userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(userId));
     }
 }
