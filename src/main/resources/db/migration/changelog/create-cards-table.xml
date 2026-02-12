@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+
+    <changeSet id="create_cards_table" author="ZhelnovachevRoman">
+        <createTable tableName="cards">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="card_number_encrypted" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="card_number_hash" type="varchar(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="last_number_card" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_cards_user"
+                             referencedTableName="users"
+                             referencedColumnNames="id"/>
+            </column>
+            <column name="validity_period" type="date">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(20)">
+                <constraints nullable="false" checkConstraint="status IN ('ACTIVE', 'BLOCKED', 'EXPIRED', 'BLOCK_REQUESTED')"/>
+            </column>
+            <column name="balance" type="numeric(19,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="time_create" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="time_update" type="timestamp"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>
