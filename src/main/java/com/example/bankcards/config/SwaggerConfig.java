@@ -13,7 +13,7 @@ public class SwaggerConfig {
     public OpenAPI openAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Bank Card Management API")
+                        .title("Bank Card API")
                         .version("1.0")
                         .description("Документация REST API для банковского приложения"));
     }

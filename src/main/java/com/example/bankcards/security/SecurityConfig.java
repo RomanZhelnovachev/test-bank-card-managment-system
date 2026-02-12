@@ -62,9 +62,12 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/auth/**", "/auth/register",
+                        .requestMatchers("/auth/**",
+                                "/auth/register",
+                                "/swagger-ui.html",
                                 "/swagger-ui/**",
-                                "/actuator/**", "/v3/api-docs/**")
+                                "/v3/api-docs/**",
+                                "/actuator/**")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/cards").hasAuthority(ADMIN)
                         .requestMatchers(HttpMethod.PATCH, "/cards/*/block").hasAuthority(ADMIN)

@@ -14,7 +14,7 @@ import javax.annotation.processing.Generated;
 
 @Generated(
     value = "org.mapstruct.ap.MappingProcessor",
-    date = "2026-02-10T14:26:30+0300",
+    date = "2026-02-12T03:19:37+0300",
     comments = "version: 1.7.0.Beta1, compiler: javac, environment: Java 21.0.8 (Eclipse Adoptium)"
 )
 public class UserMapperImpl implements UserMapper {
